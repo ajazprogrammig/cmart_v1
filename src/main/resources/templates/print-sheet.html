@@ -146,13 +146,13 @@
             const date = document.createElement("p");
             date.textContent = product.generatedAt;
 
-            const price1 = document.createElement("p");
-            price1.textContent = "Price 1: " + product.price1;
+            const purchase_amount = document.createElement("p");
+            purchase_amount.textContent = "Price 1: " + product.purchase_amount;
 
-            const price2 = document.createElement("p");
-            price2.textContent = "Price 2: " + product.price2;
+            const mrp = document.createElement("p");
+            mrp.textContent = "Price 2: " + product.mrp;
 
-            card.append(image, name, code, date, price1, price2);
+            card.append(image, name, code, date, purchase_amount, mrp);
             printArea.appendChild(card);
         });
 

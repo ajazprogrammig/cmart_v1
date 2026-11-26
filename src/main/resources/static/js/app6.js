@@ -1,6 +1,73 @@
 let generatedProducts = [];
 
-// Generate barcode
+// Form inputs reference (Updated HTML IDs ke mutabiq)
+const nopInput = document.getElementById("NOP");
+const purchaseInput = document.getElementById("Purchase");
+const profitInput = document.getElementById("profit");
+const mrpInput = document.getElementById("MRP");
+const discountPercentInput = document.getElementById("discount_percent");
+const saleInput = document.getElementById("salemaunt");
+
+const decimalInputs = [purchaseInput, profitInput, mrpInput, discountPercentInput, saleInput];
+
+// 1. NOP (Number of Product) mein sirf whole numbers (1, 2, 3...) allow karein
+nopInput.addEventListener("input", function () {
+    this.value = this.value.replace(/[^0-9]/g, "");
+});
+
+// 2. Price/Percentage fields mein sirf valid decimal numbers allow karein
+decimalInputs.forEach(input => {
+    input.addEventListener("input", function () {
+        let cleaned = this.value.replace(/[^0-9.]/g, "");
+        const parts = cleaned.split(".");
+        if (parts.length > 2) {
+            cleaned = parts[0] + "." + parts.slice(1).join("");
+        }
+        this.value = cleaned;
+    });
+});
+
+// Purchase Amount ya Profit % change hone par MRP calculate karein
+function calculateMrpFromProfit() {
+    const purchase = parseFloat(purchaseInput.value) || 0;
+    const profit = parseFloat(profitInput.value) || 0;
+    if (purchase > 0) {
+        const calculatedMrp = purchase + (purchase * profit / 100);
+        mrpInput.value = calculatedMrp.toFixed(2);
+        calculateSaleFromDiscount();
+    } else {
+        mrpInput.value = "";
+    }
+}
+
+// MRP ya Discount % change hone par Sale Amount calculate karein
+function calculateSaleFromDiscount() {
+    const mrp = parseFloat(mrpInput.value) || 0;
+    const discountPercent = parseFloat(discountPercentInput.value) || 0;
+    if (mrp > 0) {
+        const discountAmt = (mrp * discountPercent) / 100;
+        const saleAmt = mrp - discountAmt;
+        saleInput.value = saleAmt.toFixed(2);
+    }
+}
+
+// Agar user direct Sale Amount edit kare, to Discount % ulta calculate karein
+function calculateDiscountFromSale() {
+    const mrp = parseFloat(mrpInput.value) || 0;
+    const saleAmt = parseFloat(saleInput.value) || 0;
+    if (mrp > 0 && saleAmt <= mrp) {
+        const discountPercent = ((mrp - saleAmt) / mrp) * 100;
+        discountPercentInput.value = discountPercent.toFixed(2);
+    }
+}
+
+purchaseInput.addEventListener("input", calculateMrpFromProfit);
+profitInput.addEventListener("input", calculateMrpFromProfit);
+mrpInput.addEventListener("input", calculateSaleFromDiscount);
+discountPercentInput.addEventListener("input", calculateSaleFromDiscount);
+saleInput.addEventListener("input", calculateDiscountFromSale);
+
+// Generate barcode (Number Of Product ke hisab se automatic loop)
 document.getElementById("barcodeForm")
 .addEventListener("submit", async function (event) {
 
@@ -9,64 +76,104 @@ document.getElementById("barcodeForm")
     const message = document.getElementById("message");
     const button = document.getElementById("generateBtn");
 
-    button.disabled = true;
-    if (message) {
-        message.textContent = "Generating QR code...";
+    const productName = document.getElementById("productName").value.trim();
+    const quantity = parseInt(nopInput.value, 10) || 1;
+    const purchaseAmount = parseFloat(purchaseInput.value);
+    const profitPercent = parseFloat(profitInput.value);
+    const mrp = parseFloat(mrpInput.value);
+    const discountPercent = parseFloat(discountPercentInput.value);
+    const saleAmount = parseFloat(saleInput.value);
+
+    if (quantity < 1) {
+        alert("Number Of Product kam se kam 1 hona chahiye!");
+        return;
     }
 
+    if ([purchaseAmount, profitPercent, mrp, discountPercent, saleAmount].some(isNaN)) {
+        alert("Kripya sabhi price fields mein sahi number dalein!");
+        return;
+    }
+
+    if (saleAmount > mrp) {
+        alert("Sale Amount, MRP se zyada nahi ho sakta!");
+        return;
+    }
+
+    const discountAmount = Number((mrp - saleAmount).toFixed(2));
+    const saveAmount = discountAmount;
+
+    button.disabled = true;
+
     const requestData = {
-        productName: document.getElementById("productName").value,
-        price1: Number(document.getElementById("price1").value),
-        price2: Number(document.getElementById("price2").value)
+        productName: productName,
+        purchaseAmount: purchaseAmount,
+        profitPercent: profitPercent,
+        mrp: mrp,
+        discountPercent: discountPercent,
+        discount_percent: discountPercent,
+        saleAmount: saleAmount,
+        discountAmount: discountAmount,
+        saveAmount: saveAmount,
+        purchase_amount: purchaseAmount,
+        mrp: mrp
     };
 
     try {
-        const response = await fetch("/api/barcode/generate", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(requestData)
-        });
+        // Number of Product (NOP) ke hisab se loop chalakar barcodes generate karein
+        for (let i = 1; i <= quantity; i++) {
+            if (message) {
+                message.textContent = `Generating QR code ${i} of ${quantity}...`;
+            }
 
-        if (!response.ok) {
-            throw new Error("Barcode generation failed");
+            const response = await fetch("/api/barcode/generate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(requestData)
+            });
+
+            if (!response.ok) {
+                throw new Error(`Barcode generation failed on item ${i}`);
+            }
+
+            const blob = await response.blob();
+            const barcodeId = response.headers.get("X-Barcode-ID");
+            const generatedAt = response.headers.get("X-Generated-At");
+
+            if (!barcodeId || !generatedAt) {
+                throw new Error("Barcode ID or date is missing");
+            }
+
+            const base64Image = await blobToBase64(blob);
+            const imageDataUrl = "data:image/png;base64," + base64Image;
+
+            const product = {
+                productName: productName,
+                purchaseAmount: purchaseAmount,
+                profitPercent: profitPercent,
+                mrp: mrp,
+                discountPercent: discountPercent,
+                saleAmount: saleAmount,
+                discountAmount: discountAmount,
+                saveAmount: saveAmount,
+                qrCode: barcodeId,
+                generatedAt: generatedAt,
+                imageUrl: imageDataUrl,
+                qrImageBase64: base64Image,
+                saved: false
+            };
+
+            generatedProducts.push(product);
         }
-
-        const blob = await response.blob();
-
-        const barcodeId = response.headers.get("X-Barcode-ID");
-        const generatedAt = response.headers.get("X-Generated-At");
-
-        if (!barcodeId || !generatedAt) {
-            throw new Error("Barcode ID or date is missing");
-        }
-
-        const base64Image = await blobToBase64(blob);
-        const imageDataUrl = "data:image/png;base64," + base64Image;
-
-        const product = {
-            productName: requestData.productName,
-            price1: requestData.price1,
-            price2: requestData.price2,
-            qrCode: barcodeId,
-            generatedAt: generatedAt,
-            imageUrl: imageDataUrl,
-            qrImageBase64: base64Image,
-            saved: false
-        };
-
-        generatedProducts.push(product);
 
         renderProducts();
-
         document.getElementById("result").style.display = "block";
 
         if (message) {
-            message.textContent = "";
+            message.textContent = `${quantity} QR code(s) generated successfully!`;
         }
 
-        // Clear input for next product
         document.getElementById("barcodeForm").reset();
 
     } catch (error) {
@@ -109,21 +216,27 @@ function renderProducts() {
         image.alt = "QR Code";
 
         const name = document.createElement("p");
-        name.textContent = product.productName;
+        name.innerHTML = `<strong>${escapeHtml(product.productName)}</strong>`;
 
         const code = document.createElement("p");
-        code.textContent = product.qrCode;
+        code.textContent = "Code: " + product.qrCode;
+
+        const priceInfo = document.createElement("p");
+        priceInfo.textContent = `MRP: ₹${product.mrp.toFixed(2)} | Disc: ${product.discountPercent}%`;
+
+        const saleInfo = document.createElement("p");
+        saleInfo.textContent = `Sale: ₹${product.saleAmount.toFixed(2)} | Save: ₹${product.saveAmount.toFixed(2)}`;
 
         const status = document.createElement("p");
         status.className = "saved-status";
         status.textContent = product.saved ? "Saved" : "Not Saved";
 
-        card.append(image, name, code, status);
+        card.append(image, name, code, priceInfo, saleInfo, status);
         barcodeList.appendChild(card);
     });
 }
 
-// Open A4 Print Sheet in a new tab with all QR codes & optional multiple copies
+// Open A4 Print Sheet in a new tab
 document.getElementById("printBtn")
 .addEventListener("click", function () {
 
@@ -155,9 +268,9 @@ document.getElementById("printBtn")
             <img src="data:image/png;base64,${product.qrImageBase64}" alt="${escapeHtml(product.productName)}">
             <h4>${escapeHtml(product.productName)}</h4>
             <p class="unique-code">${escapeHtml(product.qrCode)}</p>
+            <p>MRP: ₹${product.mrp.toFixed(2)} (${product.discountPercent}% OFF)</p>
+            <p><strong>Sale: ₹${product.saleAmount.toFixed(2)}</strong> | Save: ₹${product.saveAmount.toFixed(2)}</p>
             <p>${escapeHtml(product.generatedAt)}</p>
-            <p>Price 1: ${product.price1}</p>
-            <p>Price 2: ${product.price2}</p>
         </div>
     `).join("");
 
@@ -247,12 +360,11 @@ document.getElementById("printBtn")
 // Save all unsaved products to MySQL
 document.getElementById("saveBtn")
 .addEventListener("click", async function () {
+ console.log("C Mart Billing ready!");
+
 
     const saveButton = this;
-
-    const unsavedProducts = generatedProducts.filter(
-        product => !product.saved
-    );
+    const unsavedProducts = generatedProducts.filter(product => !product.saved);
 
     if (unsavedProducts.length === 0) {
         alert("No new products to save");
@@ -260,7 +372,6 @@ document.getElementById("saveBtn")
     }
 
     saveButton.disabled = true;
-
     const saveMessage = document.getElementById("saveMessage");
     let successCount = 0;
     let failedCount = 0;
@@ -270,8 +381,16 @@ document.getElementById("saveBtn")
             try {
                 const requestData = {
                     productName: product.productName,
-                    price1: product.price1,
-                    price2: product.price2,
+                    purchaseAmount: product.purchaseAmount,
+                    profitPercent: product.profitPercent,
+                    mrp: product.mrp,
+                    discountPercent: product.discountPercent,
+                    discount_percent: product.discountPercent,
+                    saleAmount: product.saleAmount,
+                    discountAmount: product.discountAmount,
+                    saveAmount: product.saveAmount,
+                    purchase_amount: product.purchaseAmount,
+                    mrp: product.mrp,
                     qrCode: product.qrCode,
                     qrImageBase64: product.qrImageBase64
                 };
@@ -286,6 +405,7 @@ document.getElementById("saveBtn")
 
                 if (!response.ok) {
                     throw new Error("Database save failed");
+                    failedCount++;
                 }
 
                 const savedData = await response.json();
@@ -299,10 +419,7 @@ document.getElementById("saveBtn")
         }
 
         renderProducts();
-
-        saveMessage.textContent =
-            "Saved: " + successCount +
-            " | Failed: " + failedCount;
+        saveMessage.textContent = "Saved: " + successCount + " | Failed: " + failedCount;
 
     } finally {
         saveButton.disabled = false;
