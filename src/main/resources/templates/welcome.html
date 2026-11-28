@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome - C-Mart</title>
+    <link rel="stylesheet" href="/css/welcome.css">
+</head>
+<body>
+<header class="top-header">
+    <div class="brand">C-Mart</div>
+    <nav class="nav-links">
+        <a href="/welcome" class="nav-link active">Welcome</a>
+        <a href="/qrcode" class="nav-link">Create QR Code</a>
+        <button type="button" id="logoutBtn" class="btn-logout">Logout</button>
+    </nav>
+</header>
+
+<main class="welcome-container">
+    <div class="welcome-card">
+        <h1>Welcome to C-Mart</h1>
+        <p class="welcome-user">Logged in as: <strong id="adminEmail">Admin</strong></p>
+        <p class="welcome-desc">
+            Your session is active. Use the header navigation to open the QR Code Generator.
+        </p>
+        <a href="/qrcode" class="cta-btn">Go to QR Code Generator</a>
+    </div>
+</main>
+
+<script src="/js/welcome.js"></script>
+</body>
+</html>

@@ -22,10 +22,6 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class BarcodeController {
 
-    // =========================================================================
-    // 0. ALL URLS & CONSTANTS (Defined at top for easy maintenance)
-    // =========================================================================
-    public static final String VIEW_INDEX = "/";
     public static final String VIEW_PRINT_SHEET = "/print-sheet";
 
     public static final String API_BASE = "/api/barcode";
@@ -53,18 +49,9 @@ public class BarcodeController {
                 .build();
     }
 
-    // Common helper: logs incoming JSON (from Postman or Web) to MySQL & parses DTO/Entity
     private <D> D logAndParse(String endpoint, String rawJson, String createdByHeader, Class<D> targetType) throws Exception {
         requestLogService.logIncomingJson(endpoint, rawJson, createdByHeader);
         return jsonMapper.readValue(rawJson, targetType);
-    }
-
-    // =========================================================================
-    // 1. PAGE CONTROLLER PART (HTML / Thymeleaf Views)
-    // =========================================================================
-    @GetMapping(VIEW_INDEX)
-    public String indexPage() {
-        return "index";
     }
 
     @GetMapping(VIEW_PRINT_SHEET)
@@ -72,9 +59,6 @@ public class BarcodeController {
         return "print-sheet";
     }
 
-    // =========================================================================
-    // 2. COMMON CRUD PART (Create, Read, Update, Delete for Product)
-    // =========================================================================
     @PostMapping(value = API_CRUD_BASE, consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Product> crudCreate(
@@ -126,9 +110,6 @@ public class BarcodeController {
         return ResponseEntity.noContent().build();
     }
 
-    // =========================================================================
-    // 3. BARCODE CONTROLLER PART (Generate QR & Save Product with QR)
-    // =========================================================================
     @PostMapping(value = API_GENERATE, consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.IMAGE_PNG_VALUE)
     @ResponseBody
     public ResponseEntity<byte[]> generateBarcode(
