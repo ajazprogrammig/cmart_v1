@@ -8,6 +8,13 @@ import java.time.LocalDateTime;
 @Table(name = "product")
 public class Product {
 
+<<<<<<< HEAD
+int a = 10;
+
+String s = "20";
+
+=======
+>>>>>>> parent of 2f36c67 (mofs)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "product_id")
@@ -119,6 +126,10 @@ public class Product {
 
     public Integer getIsDeleted() { return isDeleted; }
     public void setIsDeleted(Integer isDeleted) { this.isDeleted = isDeleted; }
+<<<<<<< HEAD
 
 
 }
+=======
+}
+>>>>>>> 2090ef1be8abd787e22286be714172234594b1f2
