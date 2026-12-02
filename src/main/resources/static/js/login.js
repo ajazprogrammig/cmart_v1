@@ -36,7 +36,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            window.location.href = data.redirectUrl || "/welcome";
+            // Login API success hone ke baad:
+            window.location.href = "/welcome.html";
         } catch (err) {
             errorBox.textContent = "Unable to connect to server.";
             errorBox.style.display = "block";

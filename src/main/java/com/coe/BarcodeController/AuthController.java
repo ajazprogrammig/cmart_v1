@@ -46,10 +46,7 @@ public class AuthController {
     }
 
     @GetMapping("/")
-    public String loginPage(HttpSession session) {
-        if (session.getAttribute(SESSION_USER_KEY) != null) {
-            return "redirect:/welcome";
-        }
+    public String loginPage() {
         return "login";
     }
 
@@ -135,4 +132,11 @@ public class AuthController {
         body.put("redirectUrl", "/");
         return ResponseEntity.ok(body);
     }
+//    @GetMapping("/suppliers")
+//    public String supplierPage(HttpSession session) {
+//        if (session.getAttribute(SESSION_USER_KEY) == null) {
+//            return "redirect:/";
+//        }
+//        return "supplier";
+//    }
 }

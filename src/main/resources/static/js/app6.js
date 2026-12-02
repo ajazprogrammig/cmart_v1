@@ -134,7 +134,7 @@ document.getElementById("barcodeForm")
             });
 
             if (!response.ok) {
-                throw new Error(`Barcode generation failed on item ${i}`);
+                throw new Error(`QR code generation failed on item ${i}`);
             }
 
             const blob = await response.blob();
@@ -142,7 +142,7 @@ document.getElementById("barcodeForm")
             const generatedAt = response.headers.get("X-Generated-At");
 
             if (!barcodeId || !generatedAt) {
-                throw new Error("Barcode ID or date is missing");
+                throw new Error("QR code ID or date is missing");
             }
 
             const base64Image = await blobToBase64(blob);

@@ -1,11 +1,20 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Product Barcode Generator</title>
+    <title>Product QR Code Generator</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="/css/home-nav.css">
+    <link rel="stylesheet" th:href="@{/css/extra-fields.css}">
 </head>
 <body>
-
+<header class="cmart-top-bar">
+    <a href="/welcome" class="cmart-top-brand">C-Mart</a>
+    <div class="cmart-top-actions">
+        <a href="/welcome" class="cmart-home-btn">Home</a>
+        <a href="/products" class="cmart-sub-link">Get Product</a>
+        <a href="/suppliers" class="cmart-sub-link">Supplier</a>
+    </div>
+</header>2
 <div class="container">
     <h2>Product Barcode Generator</h2>
 
@@ -14,6 +23,29 @@
         <label>Product Name</label>
         <input type="text" id="productName"
                placeholder="Enter product name" required>
+        <div class="cmart-meta-block">
+            <div class="cmart-meta-row">
+                <label for="categorySelect">Category</label>
+                <select id="categorySelect" class="cmart-meta-select">
+                    <option value="N/A" selected>N/A</option>
+                    <option value="__CUSTOM__">+ Add / Type Category</option>
+                </select>
+                <input type="text" id="categoryCustomInput" class="cmart-meta-input"
+                       placeholder="Enter category name" style="display:none; margin-top:6px;">
+                <div id="categoryCodeBadge" class="cmart-meta-code">Code: N/A</div>
+            </div>
+
+            <div class="cmart-meta-row">
+                <label for="brandSelect">Brand</label>
+                <select id="brandSelect" class="cmart-meta-select">
+                    <option value="N/A" selected>N/A</option>
+                    <option value="__CUSTOM__">+ Add / Type Brand</option>
+                </select>
+                <input type="text" id="brandCustomInput" class="cmart-meta-input"
+                       placeholder="Enter brand name" style="display:none; margin-top:6px;">
+                <div id="brandCodeBadge" class="cmart-meta-code">Code: N/A</div>
+            </div>
+        </div>
 
 		 <label>Number Of Product</label>
 		 <input type="text" id="NOP"
@@ -77,5 +109,7 @@
 </div>
 
 <script th:src="@{/js/app6.js}"></script>
+<script th:src="@{/js/extra-fields.js}"></script>
 </body>
+
 </html>
